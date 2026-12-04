@@ -1,0 +1,11 @@
+php
+*.zip
+data/*.json
+data/lines/*.json
+data/calls/*.json
+data/files/jars/*
+data/files/py/*
+data/files/logo/*
+data/files/wallpapers/*
+!data/**/.gitkeep
+.DS_Store
