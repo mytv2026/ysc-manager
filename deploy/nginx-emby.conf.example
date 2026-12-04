@@ -1,0 +1,62 @@
+# ============================================================
+# 影视仓管理台 —— nginx 配置示例
+# 假设：程序放在 /www/emby，访问路径 /emby/
+# 按需改 root、fastcgi_pass、server_name、listen
+# ============================================================
+
+server {
+    listen 80;
+    server_name your.domain.com;      # 改成你的域名或 _
+
+    # ---------- 访问入口 ----------
+    location = /emby {
+        return 301 /emby/;
+    }
+
+    location ^~ /emby/ {
+        root /www;                     # 程序实际在 /www/emby
+        index manager.php;
+
+        client_max_body_size 1000m;    # JAR / Logo / 壁纸 上传
+
+        # ---- 安全：数据目录禁止外网直接访问 ----
+        # data 里是明文 json，含管理员密码哈希、卡号、EMBY 账号
+        location ~ ^/emby/data/.*\.(json|log|txt|md|db)$ { deny all; }
+        location ~ ^/emby/data/(calls|lines)/              { deny all; }
+        # files 目录下只放行 jar/py/图片，php 一律禁掉
+        location ~ ^/emby/data/files/.*\.(php|phtml|sh|bat|ini)$ { deny all; }
+
+        location ~ ^/emby/(README\.md|.*\.(bak|log|sh|bat|ini|sql|db))$ { deny all; }
+        location ~ ^/emby/\. { deny all; }
+
+        # ---- PHP ----
+        location ~ ^/emby/([^/]+\.php)(/.*)?$ {
+            fastcgi_pass 127.0.0.1:9000;        # php-fpm / php-cgi 监听地址
+            fastcgi_index manager.php;
+            include fastcgi_params;
+
+            # 关键：PATH_INFO 供 emby_proxy.php/{线路}/{key} 使用
+            fastcgi_param SCRIPT_FILENAME /www/emby/$1;
+            fastcgi_param SCRIPT_NAME     /emby/$1;
+            fastcgi_param PATH_INFO       $2;
+            fastcgi_param DOCUMENT_ROOT   /www/emby;
+
+            # 真实客户端 IP（有反代/隧道时用得到的头部）
+            set $real_client $remote_addr;
+            if ($http_x_forwarded_for != "") {
+                set $real_client $http_x_forwarded_for;
+            }
+            fastcgi_param REMOTE_ADDR $real_client;
+
+            # 注意：不要用 map 变量传 HTTPS，某些环境下会让 PHP 请求挂死。
+            # 需要让订阅链接输出 https 时，优先让反代透传 X-Forwarded-Proto，
+            # 程序会自行识别；或整个站点直接上 443。
+            fastcgi_param HTTPS off;
+        }
+    }
+}
+
+# ============================================================
+# 如果整站走 HTTPS，再加一个 443 server，把上面的 location 复制过去，
+# 并确保 PHP 侧拿到 HTTPS=on（或反代传 X-Forwarded-Proto: https）
+# ============================================================
