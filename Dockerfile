@@ -2,7 +2,7 @@ FROM php:8.2-apache
 
 # 需要的扩展：curl / mbstring（json、session 官方镜像已内置）
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev \
+    && apt-get install -y --no-install-recommends libonig-dev curl \
     && docker-php-ext-install mbstring \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
