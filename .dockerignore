@@ -1,0 +1,11 @@
+.git
+.gitignore
+php
+**/.DS_Store
+data/*.json
+data/lines/*.json
+data/calls/*
+data/files/jars/*
+data/files/py/*
+data/files/logo/*
+data/files/wallpapers/*
