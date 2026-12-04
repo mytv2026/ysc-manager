@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ysc-manager
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /manager.php
+    envVars:
+      - key: PORT
+        value: 10000
