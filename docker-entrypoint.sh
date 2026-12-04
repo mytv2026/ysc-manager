@@ -17,5 +17,16 @@ mkdir -p /var/www/html/data/lines \
 chown -R www-data:www-data /var/www/html/data
 chmod -R 775 /var/www/html/data
 
+# 保活：Render 免费实例空闲 15 分钟会休眠并清空磁盘，这里每 4 分钟自访问一次
+if [ -n "$RENDER_EXTERNAL_HOSTNAME" ]; then
+  (
+    while true; do
+      sleep 240
+      curl -sk -m 30 -o /dev/null "https://${RENDER_EXTERNAL_HOSTNAME}/manager.php" || true
+    done
+  ) &
+  echo "[keepalive] 已启用自访问: https://${RENDER_EXTERNAL_HOSTNAME}/manager.php"
+fi
+
 echo "影视仓管理台 -> http://0.0.0.0:${PORT}/manager.php"
 exec "$@"
